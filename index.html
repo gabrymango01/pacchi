@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Conteggio Pacchi e Guadagno</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; }
+  input, select, button { margin: 5px 0; padding: 8px; width: 100%; box-sizing: border-box; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+  th { background: #eee; }
+</style>
+</head>
+<body>
+
+<h2>Inserisci consegna</h2>
+<form id="formPacchi">
+  <label>Data:<br /><input type="date" id="data" required /></label><br />
+  <label>Pacchi consegnati:<br /><input type="number" id="pacchi" min="0" required /></label><br />
+  <label>Hai lavorato?<br />
+    <select id="lavorato" required>
+      <option value="">Seleziona</option>
+      <option value="Sì">Sì</option>
+      <option value="No">No</option>
+    </select>
+  </label><br />
+  <button type="submit">Aggiungi</button>
+</form>
+
+<h2>Riepilogo mensile</h2>
+<select id="meseSelezionato">
+  <option value="">Seleziona mese</option>
+  <option value="1">Gennaio</option>
+  <option value="2">Febbraio</option>
+  <option value="3">Marzo</option>
+  <option value="4">Aprile</option>
+  <option value="5">Maggio</option>
+  <option value="6">Giugno</option>
+  <option value="7">Luglio</option>
+  <option value="8">Agosto</option>
+  <option value="9">Settembre</option>
+  <option value="10">Ottobre</option>
+  <option value="11">Novembre</option>
+  <option value="12">Dicembre</option>
+</select>
+
+<table id="riepilogo" style="display:none;">
+  <thead>
+    <tr>
+      <th>Mese</th>
+      <th>Pacchi totali</th>
+      <th>Giorni lavorati</th>
+      <th>Guadagno (€)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td id="mese"></td>
+      <td id="pacchiTotali"></td>
+      <td id="giorniLavorati"></td>
+      <td id="guadagno"></td>
+    </tr>
+  </tbody>
+</table>
+
+<script>
+  const form = document.getElementById('formPacchi');
+  const meseSelect = document.getElementById('meseSelezionato');
+  const riepilogo = document.getElementById('riepilogo');
+  const meseTd = document.getElementById('mese');
+  const pacchiTotaliTd = document.getElementById('pacchiTotali');
+  const giorniLavoratiTd = document.getElementById('giorniLavorati');
+  const guadagnoTd = document.getElementById('guadagno');
+
+  // Carica dati da localStorage o crea array vuoto
+  let dati = JSON.parse(localStorage.getItem('datiPacchi')) || [];
+
+  function salvaDati() {
+    localStorage.setItem('datiPacchi', JSON.stringify(dati));
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const data = form.data.value;
+    const pacchi = parseInt(form.pacchi.value);
+    const lavorato = form.lavorato.value;
+
+    // Controlla se la data è già inserita, se sì aggiorna, altrimenti aggiungi nuovo
+    const index = dati.findIndex(d => d.data === data);
+    if(index !== -1) {
+      dati[index] = {data, pacchi, lavorato};
+    } else {
+      dati.push({data, pacchi, lavorato});
+    }
+    salvaDati();
+    alert('Dati salvati!');
+    form.reset();
+    aggiornaRiepilogo();
+  });
+
+  meseSelect.addEventListener('change', aggiornaRiepilogo);
+
+  function aggiornaRiepilogo() {
+    const mese = parseInt(meseSelect.value);
+    if (!mese) {
+      riepilogo.style.display = 'none';
+      return;
+    }
+
+    // Filtra dati per mese e anno (2025 per esempio)
+    const datiMese = dati.filter(d => {
+      const dData = new Date(d.data);
+      return dData.getMonth() + 1 === mese && dData.getFullYear() === 2025;
+    });
+
+    const pacchiTotali = datiMese.reduce((acc, d) => acc + d.pacchi, 0);
+    const giorniLavorati = datiMese.filter(d => d.lavorato === 'Sì').length;
+    const guadagno = giorniLavorati * 50;
+
+    const mesiNomi = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+                      "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+
+    meseTd.textContent = mesiNomi[mese - 1];
+    pacchiTotaliTd.textContent = pacchiTotali;
+    giorniLavoratiTd.textContent = giorniLavorati;
+    guadagnoTd.textContent = guadagno + ' €';
+
+    riepilogo.style.display = '';
+  }
+
+  // Inizializza riepilogo se mese selezionato
+  aggiornaRiepilogo();
+</script>
+
+</body>
+</html>
